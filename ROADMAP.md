@@ -2,7 +2,7 @@
 
 > **Note for Players:** This document is for developers planning future features. If you want to learn how to play Barony now, see [PLAYER_GUIDE.md](PLAYER_GUIDE.md) instead.
 
-**Current Version:** 2.0.0-SNAPSHOT-8-8-2026 (MVP Complete)  
+**Current Version:** 2.0.0 (MVP Complete)  
 **Last Updated:** February 16, 2026
 
 This document outlines the planned features and enhancements for Barony Prototype beyond the MVP. Features are organized into versioned releases with estimated effort and priorities.
@@ -206,7 +206,7 @@ Track and display game statistics and historical events.
 #### 1.2.1 - Multiple Unit Types
 **Effort:** 20-25 hours  
 **Priority:** High  
-**Status:** ✅ Infantry, archers and cavalry shipped (see CHANGELOG, Unreleased); siege weapons and
+**Status:** ✅ Infantry, archers and cavalry shipped (see CHANGELOG, 2.0.0); siege weapons and
 the items below marked ⏳ remain future work.
 
 **What shipped** (it differs from the sketch below where noted):
@@ -285,7 +285,7 @@ Introduce different unit types with unique characteristics and tactical roles.
 #### 1.2.2 - Terrain Effects & Elevation
 **Effort:** 18-24 hours  
 **Priority:** High  
-**Status:** 🔄 Partly shipped, on the 3D battlefield only (see CHANGELOG, Unreleased); the map
+**Status:** 🔄 Partly shipped, on the 3D battlefield only (see CHANGELOG, 2.0.0); the map
 itself still has only castles, villages and open tiles, so the items below marked ⏳ remain future
 work.
 
