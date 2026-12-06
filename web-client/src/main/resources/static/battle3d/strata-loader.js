@@ -13,6 +13,7 @@
        trailer: {webm: "...", mp4: "..."},  // optional: played when the page can't run live
        fallback: {href: "/", text: "Open the 2D dashboard"},  // optional link on every fallback
        gate: false,                     // true: wait for a tap when the device asks for less
+       mount: el, contain: true,        // optional: cover only `el` (a page section), not the viewport
      });
      // ... create the scene with StrataKit.create({module: mod, ...}), then:
      StrataLoader.done();
@@ -28,7 +29,7 @@
      }
 
    show() takes load()'s display options (title, poster, trailer, fallback,
-   mount) and returns false, with the fallback showing, when WebGL 2 is
+   mount, contain) and returns false, with the fallback showing, when WebGL 2 is
    missing. progress(fraction, label) clamps the fraction to 0..1 and never
    moves the bar back; the label (or the percentage) replaces the size line.
 
@@ -37,9 +38,12 @@
    - the poster (if any) as a blurred backdrop, and the title;
    - real progress: the .wasm is fetched as a stream and its bytes counted
      against Content-Length (or `bytes`), shown as "1.2 of 3.4 MB", with
-     role=progressbar. The counted bytes are handed to the module as
-     wasmBinary, so nothing is downloaded twice. The glue script loads at the
-     same time;
+     role=progressbar. Served as application/wasm, the same response is
+     compiled while it arrives (WebAssembly.compileStreaming, which also
+     lets the browser keep the compiled code for the next visit) and handed
+     to the module compiled (instantiateWasm); otherwise the counted bytes
+     are handed over as wasmBinary. Nothing is downloaded twice. The glue
+     script loads at the same time;
    - the fallback, instead of a blank page: when WebGL 2 is missing, when the
      engine fails, when a lost context does not come back, or when the device
      is too slow even at the lowest tier (StrataLoader.slow()): the trailer
@@ -49,6 +53,14 @@
    With gate: true, a device that asks for less (prefers-reduced-motion,
    Save-Data, or under 4 GB of device memory where the browser says) gets the
    poster and a "Start" button instead of an automatic download.
+
+   By default the overlay covers the viewport (position:fixed), whatever
+   `mount` is. With contain: true it covers only `mount` instead
+   (position:absolute inside it, scrolling with it): for a scene in one
+   section of a longer page, such as a hero render or a card. A `mount` whose
+   position is static is made position:relative so the overlay has something
+   to be absolute to. The slow bar (slow()) then sits at the bottom of `mount`
+   too. Without `mount`, contain does nothing.
 
    load() resolves with the module, or rejects with an Error whose `code` is
    "no-webgl2", "network" or "engine" after the fallback is already showing.
@@ -65,6 +77,7 @@
 .sk-loader{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;
   background:var(--sk-loader-bg,#101712);color:var(--sk-loader-fg,#e3ece4);
   font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;transition:opacity .3s}
+.sk-loader.sk-contained{position:absolute}
 .sk-loader[hidden]{display:none}
 .sk-loader.sk-done{opacity:0;pointer-events:none}
 .sk-loader .sk-backdrop{position:absolute;inset:0;background-size:cover;background-position:center;
@@ -90,6 +103,11 @@
 
   let root = null, opts = {}, state = "idle", shown = 0;
 
+  // The element the overlay covers when contain is set, else null (the viewport).
+  function container() {
+    return opts.contain && opts.mount ? opts.mount : null;
+  }
+
   function el(tag, cls, text) {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -110,6 +128,11 @@
     document.head.appendChild(style);
     root = el("div", "sk-loader");
     root.setAttribute("role", "status");
+    const scope = container();
+    if (scope) {
+      root.classList.add("sk-contained");
+      if (getComputedStyle(scope).position === "static") scope.style.position = "relative";
+    }
     if (opts.poster) {
       const b = el("div", "sk-backdrop");
       b.style.backgroundImage = `url("${String(opts.poster).replace(/"/g, "%22")}")`;
@@ -261,18 +284,28 @@
     });
   }
 
-  async function fetchWasm(url, statedBytes) {
-    const res = await fetch(url, {credentials: "same-origin"});
+  async function fetchWasm(url, statedBytes, signal) {
+    const res = await fetch(url, {credentials: "same-origin", signal});
     if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
     // Content-Length is the size on the wire; when the body is compressed it
     // is smaller than what the reader yields, so the stated size wins then.
     const enc = res.headers.get("Content-Encoding");
     const header = parseInt(res.headers.get("Content-Length") || "", 10);
     let total = (!enc || enc === "identity") && header > 0 ? header : (statedBytes || 0);
+    // The engine compiles while its bytes arrive (and the browser may keep
+    // the compiled code for the next visit), from a copy of the same
+    // response, so nothing is fetched twice. That needs the application/wasm
+    // type; without it, or should it fail, the counted bytes are compiled as
+    // before.
+    let compiled = null;
+    if (typeof WebAssembly.compileStreaming === "function" && res.body && typeof res.clone === "function" &&
+        /^application\/wasm\b/i.test(res.headers.get("Content-Type") || "")) {
+      compiled = WebAssembly.compileStreaming(res.clone()).catch(() => null);
+    }
     if (!res.body || !res.body.getReader) {
       const buf = await res.arrayBuffer();
       byteProgress(buf.byteLength, buf.byteLength);
-      return buf;
+      return {bytes: buf, module: null};
     }
     const reader = res.body.getReader();
     const chunks = [];
@@ -286,11 +319,13 @@
       if (total && got > total) total = 0;  // the stated size was wrong: say bytes only
       byteProgress(got, total);
     }
+    byteProgress(got, got);
+    const module = compiled ? await compiled : null;
+    if (module) return {bytes: null, module};
     const out = new Uint8Array(got);
     let o = 0;
     for (const c of chunks) { out.set(c, o); o += c.byteLength; }
-    byteProgress(got, got);
-    return out.buffer;
+    return {bytes: out.buffer, module: null};
   }
 
   function waitForStart(reason) {
@@ -322,18 +357,31 @@
     state = "loading";
     shown = 0;
     mount();
+    // The .wasm download starts before the WebGL 2 probe, which blocks the
+    // thread while the browser makes a context (on a phone, often the first
+    // one the page has, and the slowest), so the two overlap. With no
+    // WebGL 2 it is cancelled; behind the gate it waits for the tap.
+    const why = opts.gate ? asksForLess() : null;
+    const abort = typeof AbortController === "function" ? new AbortController() : null;
+    let wasmFetch = null;
+    const startFetch = () => {
+      wasmFetch = fetchWasm(opts.wasm, opts.bytes, abort ? abort.signal : undefined);
+      wasmFetch.catch(() => {});  // awaited below; this only keeps an early failure from being unhandled
+    };
+    if (!why) startFetch();
     if (!hasWebGL2()) {
+      if (abort) abort.abort();
       fallback("no-webgl2");
       throw Object.assign(new Error("no-webgl2"), {code: "no-webgl2"});
     }
-    if (opts.gate) {
-      const why = asksForLess();
-      if (why) await waitForStart(why);
+    if (why) {
+      await waitForStart(why);
+      startFetch();
     }
-    let binary;
+    let wasm;
     try {
       const glue = window[opts.factory] ? Promise.resolve() : loadScript(opts.script);
-      [binary] = await Promise.all([fetchWasm(opts.wasm, opts.bytes), glue]);
+      [wasm] = await Promise.all([wasmFetch, glue]);
     } catch (e) {
       fallback("network", `${REASONS.network} (${e.message || e})`);
       throw Object.assign(new Error("network"), {code: "network", cause: e});
@@ -343,13 +391,26 @@
       fallback("network", `${REASONS.network} (${opts.factory} is missing)`);
       throw Object.assign(new Error("network"), {code: "network"});
     }
+    // A compiled module is handed over through instantiateWasm (the glue
+    // then only instantiates it), else the bytes as wasmBinary. Either way
+    // the glue downloads nothing itself.
+    let instantiateFailed = null;
+    const failed = new Promise((resolve, reject) => { instantiateFailed = reject; });
+    const args = {
+      locateFile: (p) => (opts.base || "") + p,
+      print: (t) => console.log(t),
+      printErr: (t) => console.warn(t),
+    };
+    if (wasm.module) {
+      args.instantiateWasm = (imports, receive) => {
+        WebAssembly.instantiate(wasm.module, imports).then(receive, instantiateFailed);
+        return {};
+      };
+    } else {
+      args.wasmBinary = wasm.bytes;
+    }
     try {
-      return await factory(Object.assign({
-        wasmBinary: binary,
-        locateFile: (p) => (opts.base || "") + p,
-        print: (t) => console.log(t),
-        printErr: (t) => console.warn(t),
-      }, opts.moduleArgs || {}));
+      return await Promise.race([factory(Object.assign(args, opts.moduleArgs || {})), failed]);
     } catch (e) {
       fallback("engine", `${REASONS.engine} (${e.message || e})`);
       throw Object.assign(new Error("engine"), {code: "engine", cause: e});
@@ -372,10 +433,18 @@
     if (document.querySelector(".sk-slow")) return;
     const bar = el("div", "sk-slow");
     bar.setAttribute("role", "status");
-    bar.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));" +
+    const inside = container();
+    bar.style.cssText = (inside ? "position:absolute;" : "position:fixed;") + "left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));" +
       "z-index:21;background:rgba(0,0,0,.7);color:#fff;padding:8px 12px;border-radius:8px;" +
-      "font:13px system-ui,sans-serif;display:flex;gap:10px;align-items:center;max-width:calc(100vw - 32px)";
+      "font:13px system-ui,sans-serif;display:flex;flex-wrap:wrap;gap:10px;align-items:center;width:max-content;" +
+      (inside ? "max-width:calc(100% - 32px)" : "max-width:calc(100vw - 32px)");
     bar.appendChild(el("span", "", "This device is drawing slowly."));
+    // The buttons wrap under the text together when the row is too narrow
+    // (a 390 px phone), rather than squeezing it onto several lines. The
+    // width is max-content because left:50% alone would cap an auto width at
+    // half the viewport.
+    const buttons = el("div", "");
+    buttons.style.cssText = "display:flex;gap:10px;margin-left:auto";
     const b = el("button", "", opts.trailer ? "Show the clip" : (opts.fallback.text || "Open the simpler view"));
     b.type = "button";
     b.style.cssText = "font:inherit;min-height:36px;padding:4px 10px;border-radius:6px;border:0;cursor:pointer";
@@ -388,9 +457,10 @@
     x.setAttribute("aria-label", "Dismiss");
     x.style.cssText = b.style.cssText;
     x.addEventListener("click", () => bar.remove());
-    bar.appendChild(b);
-    bar.appendChild(x);
-    document.body.appendChild(bar);
+    buttons.appendChild(b);
+    buttons.appendChild(x);
+    bar.appendChild(buttons);
+    (inside || document.body).appendChild(bar);
   }
 
   window.StrataLoader = {load, show, progress, done, fallback, slow, hasWebGL2, get state() { return state; }};

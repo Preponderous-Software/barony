@@ -373,7 +373,7 @@ downloaded only when the 3D map is wanted; until it is ready, and wherever it ca
 and does the camera's projection and picking; it knows nothing of Barony, so it could move into
 Strata's web kit. `map3d-scene.js` turns a game state into the 3D scene, and `map3d-view.js`
 drives the relay on the page. The relay itself (`static/map3d/`) is copied from Strata's pinned
-v0.10.0 wasm release by `web-client/map3d/fetch.sh` (SHA-256 checked) and committed; CI fetches it
+v0.13.3 wasm release by `web-client/map3d/fetch.sh` (SHA-256 checked) and committed; CI fetches it
 again and fails if the bytes differ. Tests: `web-client/src/test/js/grid-wire.test.js`,
 `map3d-scene.test.js`, `map3d-view.test.js` (Node), `GamePageMap3DTest` (the page's wiring), and
 `web-client/e2e/map3d.cjs`, which plays the page in headless Chromium against a local Barony, on a
@@ -447,7 +447,7 @@ out of its unit types in proportion. `POST /api/session/field-battles`
 takes `{"enabled": true|false}`. Pending battles appear in the game state as `pendingBattles`.
 
 The engine is a thin C++ host (`web-client/battle3d/main.cpp`) built with Emscripten 6.0.11
-against Strata's pinned v0.7.0 wasm release (`web-client/battle3d/build.sh`). The outputs are
+against Strata's pinned v0.13.3 wasm release (`web-client/battle3d/build.sh`). The outputs are
 committed so the Maven build needs no Emscripten. CI rebuilds them and fails if the bytes differ.
 The battle itself is plain JavaScript (`battle-sim.js`, `battle-ground.js`, `battle-render.js`,
 `battle-avatar.js`) and is tested under Node in `web-client/src/test/js/battle-sim.test.js`.
