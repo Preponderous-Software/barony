@@ -5,7 +5,7 @@
 # them. All four are committed, so the web client's Maven build needs no
 # Emscripten; CI rebuilds them and fails if the committed bytes differ.
 #
-# The kit and the engine both come from Strata's v0.7.0 wasm release tarball
+# The kit and the engine both come from Strata's v0.13.3 wasm release tarball
 # (its kit/ directory), checked against the pinned SHA-256: no vendored copy.
 # Needs emsdk 6.0.11 activated (the version Strata's release is built with;
 # everything linked into one .wasm must agree on it and on -fwasm-exceptions).
@@ -16,8 +16,8 @@ client="$(dirname "$here")"
 work="${BATTLE3D_WORK:-$here/.build}"
 mkdir -p "$work"
 
-export STRATA_VERSION=0.7.0
-export STRATA_SHA256=1aab559eb2477f42bfbeae1cd2e3cf70fcb8aa8b28fc8dce16ba1e0ba855049f
+export STRATA_VERSION=0.13.3
+export STRATA_SHA256=92f9d1b8e7c697ed3e70b3d5a79ee3dd321d792e74496959dc7120d6ee284194
 tarball="$work/strata-$STRATA_VERSION-wasm32-emscripten.tar.gz"
 if [ ! -f "$tarball" ]; then
   curl -fsSL -o "$tarball.part" \

@@ -12,8 +12,8 @@ work="${MAP3D_WORK:-$here/.build}"
 out="$client/src/main/resources/static/map3d"
 mkdir -p "$work"
 
-STRATA_VERSION=0.10.0
-STRATA_SHA256=bb86b974c7e0309db91625ba5ee157273704c77d93f4338c8a63ee625e3d56de
+STRATA_VERSION=0.13.3
+STRATA_SHA256=92f9d1b8e7c697ed3e70b3d5a79ee3dd321d792e74496959dc7120d6ee284194
 FILES="grid-relay.js grid-relay-scene.js grid-relay-scene.wasm strata-kit.js strata-loader.js"
 
 tarball="$work/strata-$STRATA_VERSION-wasm32-emscripten.tar.gz"

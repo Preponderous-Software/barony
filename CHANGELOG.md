@@ -4,6 +4,15 @@ All notable changes to the Barony Prototype MVP are documented in this file.
 
 ## [Unreleased]
 
+### Web Client
+
+- **Strata 0.13.3**: the 3D battlefield's engine (`web-client/battle3d/build.sh`, from v0.7.0) and
+  the 3D map's grid relay (`web-client/map3d/fetch.sh`, from v0.10.0) are rebuilt and re-copied
+  from Strata's v0.13.3 wasm release (SHA-256 checked). The battlefield's JavaScript glue is now
+  minified (206 KB to 82 KB), its `.wasm` is compiled while it downloads, and its quality steps
+  back up after a run of fast frames. Both pages' `strata-kit.js` no longer shows a black frame
+  when the canvas is resized. No save or game data change.
+
 ## [2.0.0] - 2026-11-25
 
 ### Backend

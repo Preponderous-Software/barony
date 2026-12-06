@@ -20,7 +20,8 @@
    What it does for the page:
 
    - Sizes the drawing buffer to the canvas's CSS size times the device pixel
-     ratio, capped (dprCap), on every frame and on ResizeObserver. A canvas
+     ratio, capped (dprCap), at the start of every frame (and on
+     ResizeObserver while no loop draws, so it is never shown cleared). A canvas
      with no CSS size of its own has it pinned, once, at its first displayed
      size (with a console warning), so the buffer cannot feed back into it.
    - Adaptive quality: when frames average over slowMs, first lowers the
@@ -42,6 +43,9 @@
    - project() and pick() in CSS pixels. Pointer coordinates are never scaled
      by the drawing buffer's size, so the device pixel ratio (and its cap)
      never enters picking.
+   - cameraBasis() (kit 1.4): the camera's screen-right, screen-up and
+     forward vectors in world space, the same as strata_kit.h's, for
+     anything the page lays out to face the camera.
    - webglcontextlost / webglcontextrestored: the loop stops, and on restore
      the engine is rebuilt in the same canvas (sk_restore) and the host's
      onRestore runs. A context that is lost a third time in a minute, or
@@ -53,12 +57,13 @@
      does not run under ?drive=1), pickAt, tapAt, lastTapId, targets, stats,
      loseContext/restoreContext, for tools such as testing/smoke.cjs.
    - StrataKit.placeLabels: label placement with collision and hysteresis.
+   - StrataKit.cameraBasis(cam): the basis for any {yaw, pitch}.
    - StrataKit.store: localStorage that never throws.
 
    MIT licensed, as Strata. */
 (function () {
   "use strict";
-  const KIT_VERSION = "1.3";
+  const KIT_VERSION = "1.4";
 
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -144,7 +149,15 @@
         if (kit.ready) mod._sk_resize(w, h);
       }
     };
-    if (typeof ResizeObserver === "function") new ResizeObserver(() => kit.resize()).observe(canvas);
+    // Setting the buffer's size clears it, and a ResizeObserver runs after the
+    // frame's requestAnimationFrame callbacks, so a canvas sized from one is
+    // painted cleared (black) for a frame. While the loop runs, the frame
+    // that draws sizes it (loop() calls kit.resize() first), and until then
+    // the browser shows the last frame, scaled. With no loop to draw (not
+    // started, ?drive=1, context lost), the observer sizes it at once.
+    if (typeof ResizeObserver === "function") {
+      new ResizeObserver(() => { if (!kit.running || kit.lost) kit.resize(); }).observe(canvas);
+    }
 
     kit.resize();
     const sel = mod.stringToNewUTF8("#" + canvas.id);
@@ -204,10 +217,13 @@
       cam.pitch = Math.min(Math.max(cam.pitch, limits.minPitch), limits.maxPitch);
       cam.dist = Math.min(Math.max(cam.dist, limits.minDist), limits.maxDist);
     };
+    kit.cameraBasis = () => cameraBasis(cam);
+    // Drags the ground with the pointer: the target moves against the drag
+    // along screen-right, and along the level forward for vertical drags.
     kit.pan = function (dx, dy) {
       const k = cam.dist / Math.max(canvas.clientHeight, 1) * 1.1;
-      const sx = -Math.sin(cam.yaw), sz = Math.cos(cam.yaw);   // screen-right in world
-      const fx = -Math.cos(cam.yaw), fz = -Math.sin(cam.yaw);  // screen-up (forward) in world
+      const sx = Math.sin(cam.yaw), sz = -Math.cos(cam.yaw);   // screen-right in world
+      const fx = -Math.cos(cam.yaw), fz = -Math.sin(cam.yaw);  // level forward in world
       cam.tx += (-dx * sx + dy * fx) * k;
       cam.tz += (-dx * sz + dy * fz) * k;
     };
@@ -495,6 +511,17 @@
     return kit;
   }
 
+  /* ---------------------------------------------------------- camera */
+  // Kit 1.4. The orbit camera's basis in world space, unit vectors, exactly
+  // as strata_kit.h's cameraBasis(): right runs to the right of the screen
+  // (always level), up to its top (leaning with the pitch), forward from the
+  // eye into the screen. Kit 1.3's pan named (-sin yaw, cos yaw) screen-right,
+  // but that is screen-left: glyphs laid out along it read mirrored.
+  function cameraBasis(cam) {
+    const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+    return {right: [sy, 0, -cy], up: [-sp * cy, cp, -sp * sy], forward: [-cp * cy, -sp, -cp * sy]};
+  }
+
   /* ---------------------------------------------------------- labels */
   // Places HTML labels over the canvas without overlaps, steadily. Each item
   // is {el, q, rank, depth}: q from kit.project (null hides it), lower rank
@@ -507,12 +534,22 @@
   // blink. Labels are anchored bottom-centre at q (CSS
   // `transform: translate(-50%, -100%)`); hidden ones get the class
   // sk-label-off (opacity 0 by default, so a transition can fade them).
+  // Kit 1.4: o.topInset (CSS pixels) keeps labels out of a band along the
+  // canvas's top, where a page's bar or chips sit, and o.avoid lists more
+  // rectangles to keep clear ({left, top, right, bottom} in the same canvas
+  // CSS pixels as q; a DOMRect minus the canvas's offset will do). Both
+  // count as labels already placed: a label that would cover them steps up
+  // or hides like any other collision, and a never-hidden one (rank <= 0)
+  // that would still reach into the top band is moved down to just under it.
   function placeLabels(items, o = {}) {
     const now = performance.now();
     const hideMs = o.hideMs != null ? o.hideMs : 350, showMs = o.showMs != null ? o.showMs : 200;
     const gap = o.gap != null ? o.gap : 2;
+    const topInset = Math.max(0, o.topInset || 0);
     injectStyle();
     const taken = [];
+    if (topInset > 0) taken.push({x0: -Infinity, x1: Infinity, y0: -Infinity, y1: topInset});
+    for (const a of o.avoid || []) taken.push({x0: a.left, x1: a.right, y0: a.top, y1: a.bottom});
     const overlaps = (r) => taken.some((t) => r.x0 < t.x1 && r.x1 > t.x0 && r.y0 < t.y1 && r.y1 > t.y0);
     // Read every size before writing any style: one layout per frame.
     for (const it of items) {
@@ -543,7 +580,10 @@
       const prevK = el._skK || 0;
       if (prevK < tries && !overlaps(rectAt(prevK))) r = rectAt(prevK);
       for (let k = 0; !r && k < tries; k++) if (!overlaps(rectAt(k))) r = rectAt(k);
-      if (!r && it.rank <= 0) r = rectAt(tries - 1);
+      if (!r && it.rank <= 0) {
+        r = rectAt(tries - 1);
+        if (r.y0 < topInset) r = {x0: r.x0, x1: r.x1, y0: topInset, y1: topInset + h, k: r.k};
+      }
       const want = !!r;
       if (el._skShown == null) { el._skShown = want; el._skPending = 0; }  // first sight: no delay
       else if (want !== !!el._skShown) {
@@ -574,5 +614,5 @@
     document.head.appendChild(s);
   }
 
-  window.StrataKit = {version: KIT_VERSION, create, placeLabels, store};
+  window.StrataKit = {version: KIT_VERSION, create, placeLabels, cameraBasis, store};
 })();
