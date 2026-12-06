@@ -18,7 +18,7 @@ Complete guide covering:
 
 👉 **See:** [CHANGELOG.md](CHANGELOG.md)
 
-Version history and feature list, from the MVP 1.0.0 release through the unreleased changes.
+Version history and feature list, from the MVP 1.0.0 release through 2.0.0, plus any unreleased changes.
 
 ## I Want to Use the API
 
@@ -69,6 +69,12 @@ Development tickets and issue templates.
 
 How to start every new game on a map built from a realms map file and a heightmap world package,
 and what both formats hold.
+
+### Making a Release
+👉 **See:** [docs/RELEASING.md](docs/RELEASING.md)
+
+How versions and tags work, what a release tag builds, and how saved-game formats and their
+fixtures are kept loadable across releases.
 
 ## I Need Help
 

@@ -4,6 +4,8 @@ All notable changes to the Barony Prototype MVP are documented in this file.
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-11-25
+
 ### Backend
 
 - ✅ **Real maps**: with `BARONY_MAP_REALMS` set, every new game starts on a map built from a realms
@@ -96,6 +98,15 @@ All notable changes to the Barony Prototype MVP are documented in this file.
   never the token), flushes it, and only then writes a fresh game, in one transaction. The guest's
   finished-run history is kept, and a readable game is returned unchanged. The idle-guest prune is
   unchanged.
+
+### Releases
+
+- ✅ **Release downloads** (#164): pushing a version tag `X.Y.Z` runs `.github/workflows/release.yml`,
+  which checks that both poms carry that version, builds and tests both modules, and attaches
+  `barony-backend-X.Y.Z.jar` and `barony-web-client-X.Y.Z.jar`, each with a `.sha256`, to the GitHub
+  release. The saved-game format is numbered by `GameState.SAVE_VERSION` (1; saves do not record
+  it), and `SaveFixturesTest` loads a fixture of every format through the player and guest load
+  paths. See [docs/RELEASING.md](docs/RELEASING.md).
 
 ### Web Client
 
