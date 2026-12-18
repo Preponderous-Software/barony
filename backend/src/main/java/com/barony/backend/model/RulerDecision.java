@@ -91,9 +91,10 @@ public class RulerDecision {
     
     /**
      * Loyalty target offsets from the 100% baseline. Aggressive Training's -25 puts its target at
-     * 75%, below the 80% mark the player guide describes as the point where armies start losing
-     * soldiers — at the old -5 the target was 95%, which never reached a desertion rate that could
-     * take a single soldier, so the policy was a strictly-better morale buff with no cost.
+     * 75%, a desertion rate of {@code (100 - 75) / 20} = 1.25% per tick (any loyalty below 100%
+     * deserts, see the player guide's Loyalty stat) — at the old -5 the target was 95%, which, before
+     * fractional desertion was carried between ticks, never took a single soldier, so the policy was
+     * a strictly-better morale buff with no cost.
      */
     public static int getLoyaltyModifier(MilitaryPolicy policy) {
         switch (policy) {

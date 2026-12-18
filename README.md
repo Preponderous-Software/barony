@@ -280,7 +280,9 @@ pending battle is resolved through `POST /api/session/battle`.
 
 `GET /api/ruler-stats` and `GET /api/session/ruler-stats` return `averageStability`,
 `averageMorale`, `averageLoyalty`, `totalPopulation`, `economicPolicy`, `militaryPolicy`,
-`populationPolicy` and `ticksUntilNextDecision`.
+`populationPolicy` and `ticksUntilNextDecision`. The averages and the population cover only player
+1's villages and armies (the AI's are never counted), and an average with nothing to count reports
+`100.0`.
 
 
 ## Web Client
