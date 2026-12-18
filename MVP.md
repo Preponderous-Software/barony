@@ -479,7 +479,7 @@ Neither landed: both commands share `POST /command`, and there is no player stat
 See the [README](README.md#backend-api) for the full API.
 
 ```java
-POST /command        - Move an army (queued movement) or split it, by command type
+POST /command        - Move (queued movement), split or train an army, by command type
 POST /api/reset      - Reset game state to initial conditions
 POST /api/decision   - Change ruler policy (requires category and choice)
 GET /api/ruler-stats - Get realm statistics (stability, morale, loyalty, population)
@@ -523,10 +523,10 @@ class RulerDecision {
 
 // New RulerStats.java
 class RulerStats {
-    double averageStability;   // Average across all owned villages
-    double averageMorale;      // Average across all armies
-    double averageLoyalty;     // Average across all armies
-    int totalPopulation;       // Sum of all village populations
+    double averageStability;   // Average across Player 1's villages (100 when none)
+    double averageMorale;      // Average across Player 1's armies (100 when none)
+    double averageLoyalty;     // Average across Player 1's armies (100 when none)
+    int totalPopulation;       // Sum of Player 1's village populations
     String economicPolicy;     // Current policy in each category
     String militaryPolicy;
     String populationPolicy;
