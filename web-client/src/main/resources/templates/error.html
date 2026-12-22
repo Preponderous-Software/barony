@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${status == 404} ? 'Page not found | Barony' : 'Something went wrong | Barony'">Barony</title>
+    <meta name="robots" content="noindex">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <style>
+        body {
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .error-page {
+            text-align: center;
+        }
+
+        .error-page a {
+            color: var(--accent, #c9a96e);
+        }
+    </style>
+</head>
+<body>
+    <main class="login-container error-page">
+        <h1>🏰 Barony</h1>
+        <th:block th:if="${status == 404}">
+            <p class="auth-subtitle">Page not found</p>
+            <p>There is nothing at this address.</p>
+        </th:block>
+        <th:block th:unless="${status == 404}">
+            <p class="auth-subtitle">Something went wrong</p>
+            <p>That didn't work. Trying again in a minute may help.</p>
+        </th:block>
+        <p><a th:href="@{/login}">Go to Barony</a></p>
+    </main>
+    <div th:replace="~{fragments/footer :: site-footer}"></div>
+</body>
+</html>

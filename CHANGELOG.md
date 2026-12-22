@@ -6,6 +6,9 @@ All notable changes to the Barony Prototype MVP are documented in this file.
 
 ### Web Client
 
+- **Error page**: a bad address shows a Barony page with a way back, not the framework's bare one. The
+  game's own requests still get JSON.
+
 - **Strata 0.13.3**: the 3D battlefield's engine (`web-client/battle3d/build.sh`, from v0.7.0) and
   the 3D map's grid relay (`web-client/map3d/fetch.sh`, from v0.10.0) are rebuilt and re-copied
   from Strata's v0.13.3 wasm release (SHA-256 checked). The battlefield's JavaScript glue is now
