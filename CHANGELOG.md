@@ -8,6 +8,9 @@ All notable changes to the Barony Prototype MVP are documented in this file.
 
 - **Error page**: a bad address shows a Barony page with a way back, not the framework's bare one. The
   game's own requests still get JSON.
+- **Phone width**: the login, register and error pages no longer scroll sideways on a phone.
+- **Easier to read**: the quieter grey text is lighter against the dark panels and follows the chosen theme, every page declares its
+  language for screen readers, and there is a `robots.txt`.
 
 - **Strata 0.13.3**: the 3D battlefield's engine (`web-client/battle3d/build.sh`, from v0.7.0) and
   the 3D map's grid relay (`web-client/map3d/fetch.sh`, from v0.10.0) are rebuilt and re-copied
