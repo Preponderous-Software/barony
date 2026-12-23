@@ -46,7 +46,7 @@ h1 {
 .field-hint {
     display: block;
     margin-top: 6px;
-    color: var(--text-secondary, #8a8278);
+    color: var(--text-secondary, #9a9287);
     font-size: 13px;
 }
 
@@ -369,7 +369,7 @@ h3 {
 }
 
 .selected-army-empty {
-    color: #8a8278;
+    color: var(--text-secondary, #9a9287);
     font-size: 14px;
     text-align: center;
 }
@@ -443,7 +443,7 @@ h3 {
 
 .split-button:disabled {
     background: #44403a;
-    color: #8a8278;
+    color: var(--text-secondary, #9a9287);
     cursor: not-allowed;
 }
 
@@ -566,7 +566,7 @@ input[type="password"]:focus {
     align-items: center;
     gap: 10px;
     margin: 18px 0 12px;
-    color: #8a8278;
+    color: var(--text-secondary, #9a9287);
     font-size: 13px;
 }
 
@@ -589,7 +589,7 @@ input[type="password"]:focus {
 
 .guest-hint {
     text-align: center;
-    color: #8a8278;
+    color: var(--text-secondary, #9a9287);
     font-size: 13px;
     margin: 8px 0 0;
 }
@@ -622,7 +622,7 @@ input[type="password"]:focus {
 
 .info {
     text-align: center;
-    color: #8a8278;
+    color: var(--text-secondary, #9a9287);
     margin-top: 20px;
     font-size: 14px;
 }
@@ -690,7 +690,7 @@ input[type="password"]:focus {
 
 .toast--info {
     background: #3a3832;
-    border-left-color: #8a8278;
+    border-left-color: var(--text-secondary, #9a9287);
 }
 
 .toast--success {
@@ -813,7 +813,7 @@ input[type="password"]:focus {
 
 .policy-progress-label {
     font-size: 12px;
-    color: #8a8278;
+    color: var(--text-secondary, #9a9287);
     white-space: nowrap;
 }
 
@@ -871,7 +871,7 @@ input[type="password"]:focus {
 }
 
 .run-summary dt {
-    color: #8a8278;
+    color: var(--text-secondary, #9a9287);
     font-size: 0.95em;
 }
 
@@ -883,7 +883,7 @@ input[type="password"]:focus {
 }
 
 .game-over-banner-content .run-summary-hint {
-    color: #8a8278;
+    color: var(--text-secondary, #9a9287);
     font-size: 0.9em;
     margin-top: 14px;
 }
@@ -911,7 +911,7 @@ input[type="password"]:focus {
 }
 
 .run-history-empty {
-    color: #8a8278;
+    color: var(--text-secondary, #9a9287);
     font-size: 0.9em;
 }
 
@@ -941,7 +941,7 @@ input[type="password"]:focus {
 }
 
 .run-history-details {
-    color: #8a8278;
+    color: var(--text-secondary, #9a9287);
     font-size: 0.85em;
 }
 
@@ -995,7 +995,7 @@ input[type="password"]:focus {
     --bg-primary: #1a1510;
     --bg-secondary: #2b2520;
     --text-primary: #d4cfc8;
-    --text-secondary: #8a8278;
+    --text-secondary: #9a9287;
     --accent: #c9a96e;
 }
 
@@ -1368,6 +1368,7 @@ input[type="password"]:focus {
 
     /* Login page: mobile-friendly sizing */
     .login-container {
+        box-sizing: border-box; /* padding inside the 95%, or a phone scrolls sideways */
         padding: 24px 16px;
         width: 95%;
         max-width: none;
@@ -1403,7 +1404,7 @@ input[type="password"]:focus {
     margin: 16px 0 0;
     padding-bottom: 12px;
     font-size: 12px;
-    color: var(--text-secondary, #8a8278);
+    color: var(--text-secondary, #9a9287);
 }
 
 .site-footer a {
@@ -1480,7 +1481,7 @@ input[type="password"]:focus {
 
 .map-view-note {
     font-size: 0.9em;
-    color: var(--text-secondary, #8a8278);
+    color: var(--text-secondary, #9a9287);
 }
 
 /* While the 3D map shows, the 2D canvas steps aside (it is still drawn, so switching back is instant). */
@@ -1565,7 +1566,7 @@ input[type="password"]:focus {
 .map3d-hint {
     margin: 6px 0 0;
     font-size: 0.85em;
-    color: var(--text-secondary, #8a8278);
+    color: var(--text-secondary, #9a9287);
     text-align: center;
 }
 
